@@ -3,6 +3,7 @@ import { registerThemeWatcher } from './core/themeContext';
 import { GlobalVarsCompletionProvider } from './providers/GlobalVarsCompletionProvider';
 import { DataConvertersCompletionProvider } from './providers/DataConvertersCompletionProvider';
 import { NameCompletionProvider } from './providers/NameCompletionProvider';
+import { ImagePathCompletionProvider } from './providers/ImagePathCompletionProvider';
 import { ItemPropertyCompletionProvider } from './providers/ItemPropertyCompletionProvider';
 import { ColorPickerProvider } from './providers/ColorPickerProvider';
 import { GlobalVarsInlayHintsProvider } from './providers/GlobalVarsInlayHintsProvider';
@@ -33,10 +34,13 @@ export function activate(context: vscode.ExtensionContext): void {
 		itemPropertyProvider
 	);
 
+	// Image paths are completed one folder at a time, also after '/'
+	context.subscriptions.push(vscode.languages.registerCompletionItemProvider(JSON_FILES, new ImagePathCompletionProvider(), '"', '/'));
+
 	context.subscriptions.push(
 		vscode.languages.registerColorProvider(JSON_FILES, new ColorPickerProvider()),
 		vscode.languages.registerInlayHintsProvider(JSON_FILES, new GlobalVarsInlayHintsProvider()),
-		// Go to definition (F12 / Ctrl+Click) and hover for styles, components, triggers and variables
+		// Go to definition (F12 / Ctrl+Click) and hover for styles, components, triggers, variables and image paths
 		vscode.languages.registerDefinitionProvider(JSON_FILES, new DefinitionProvider()),
 		vscode.languages.registerHoverProvider(JSON_FILES, new ReferenceHoverProvider())
 	);

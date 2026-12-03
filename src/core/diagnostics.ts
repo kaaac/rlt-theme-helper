@@ -4,15 +4,18 @@ import { getThemeContext } from './themeContext';
 import { parseJsonTree } from './json';
 import { availableNames, REFERENCE_KINDS } from './resources';
 import { DocumentVariables, findVariableSource } from './variableScope';
+import { allImagePaths, allLayoutImageFolders, ImageFolder, imageFolders, imagePathOf, isStaticImagePath, resolveImage, withImageExtension } from './images';
 
 export interface ThemeProblem {
     /** Offset and length of the unknown name in the document */
     offset: number;
     length: number;
     message: string;
-    code: 'unknown-style' | 'unknown-component' | 'unknown-trigger' | 'unknown-variable';
+    code: 'unknown-style' | 'unknown-component' | 'unknown-trigger' | 'unknown-variable' | 'missing-image' | 'image-extension';
     /** Similar existing name, offered as a quick fix */
     suggestion?: string;
+    /** Only a hint, the renderer may still work */
+    isHint?: boolean;
 }
 
 // Names that are data, not variables (expressions.md, data-objects.md)
@@ -54,12 +57,14 @@ export function findThemeProblems(document: vscode.TextDocument): ThemeProblem[]
     const problems: ThemeProblem[] = [];
     const variables = new DocumentVariables(document, tree);
     let declared: Set<string> | undefined;
+    let images: ImageFolder[] | undefined;
 
     const visit = (node: jsonc.Node): void => {
         if (node.type === 'property') {
             const [keyNode, valueNode] = node.children || [];
             if (valueNode?.type === 'string') {
                 checkReference(keyNode.value, valueNode);
+                checkImage(valueNode);
                 if (!MEMBER_PROPERTIES.test(keyNode.value)) {
                     checkVariables(valueNode);
                 }
@@ -87,6 +92,41 @@ export function findThemeProblems(document: vscode.TextDocument): ThemeProblem[]
             code: CODES[kind.property],
             suggestion: closest(name, names.keys())
         });
+    };
+
+    const checkImage = (valueNode: jsonc.Node) => {
+        const reference = imagePathOf(valueNode);
+        if (!reference || !isStaticImagePath(reference.value)) {
+            return;
+        }
+        if (!images) {
+            images = imageFolders(theme, document.uri.fsPath);
+            // Components and styles outside layouts may be rendered in any layout
+            if (!theme.relativePath(document.uri.fsPath).startsWith('layouts/')) {
+                images.push(...allLayoutImageFolders(theme));
+            }
+        }
+        const { value } = reference;
+        if (resolveImage(images, value)) {
+            return;
+        }
+        const withExtension = withImageExtension(images, value);
+        problems.push(withExtension
+            ? {
+                offset: valueNode.offset + 1,
+                length: value.length,
+                message: `Image path '${value}' has no file extension`,
+                code: 'image-extension',
+                suggestion: withExtension,
+                isHint: true
+            }
+            : {
+                offset: valueNode.offset + 1,
+                length: value.length,
+                message: `Image '${value}' not found in the layer, layout or theme images folder`,
+                code: 'missing-image',
+                suggestion: closest(value, allImagePaths(images))
+            });
     };
 
     const checkVariables = (valueNode: jsonc.Node) => {
