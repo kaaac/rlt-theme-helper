@@ -1,5 +1,15 @@
 # Change Log
 
+## [Unreleased]
+
+### 🖼️ Image paths
+
+- **Completion** of image paths in `Source` of image blocks, `ImageOptions.Path` / `DefaultPath`, `BackgroundImage`, `DefaultBackgroundImage` and `ColorImage`: folders and `png` / `jpg` / `jpeg` files of the layer, layout and theme `images` folders, one folder at a time, with a thumbnail preview
+- **Go to definition and hover** on an image path: opens the image / shows where it's found and a preview
+- **Warnings for missing images**, with a "Change to '…'" quick fix when a similar path exists; components and styles outside layouts are checked against the images of every layout and layer. Paths that are expressions (`{Item.Team.LogotypePath}`, `tyres/{Item.Tyres}.png`) are not checked.
+- **Hint for paths without a file extension** (e.g. `media/banner` when `media/banner.png` exists), with a quick fix adding it
+- Images are looked up like the renderer does: layer folder → layout folder → theme, ignoring letter case
+
 ## [0.8.0] - 2026-10-15
 
 ### 📈 Charts and lap history (RLT 0.9.9)

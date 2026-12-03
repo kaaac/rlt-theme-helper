@@ -2,12 +2,16 @@ import * as vscode from 'vscode';
 import { isPlainObject, parseJsonTree } from '../core/json';
 import { availableNames, referenceAt } from '../core/resources';
 import { NameEntry } from '../core/names';
+import { getThemeContext } from '../core/themeContext';
+import { imageFolders, imagePathAt, isStaticImagePath, resolveImage } from '../core/images';
+import { imagePreview } from './ImagePathCompletionProvider';
 
 const MAX_DEFINITION_LINES = 25;
 const MAX_INHERITANCE = 10;
 
 /**
- * Hover for Style / StyleBasedOn / Component / Trigger values: where the name is defined, a link and the definition
+ * Hover for Style / StyleBasedOn / Component / Trigger values: where the name is defined, a link and the definition.
+ * For image paths: the resolved file and a preview.
  */
 export class ReferenceHoverProvider implements vscode.HoverProvider {
     provideHover(document: vscode.TextDocument, position: vscode.Position): vscode.Hover | undefined {
@@ -15,7 +19,7 @@ export class ReferenceHoverProvider implements vscode.HoverProvider {
         const tree = parseJsonTree(text);
         const reference = referenceAt(text, document.offsetAt(position), tree);
         if (!reference) {
-            return undefined;
+            return imageHover(document, position, text, tree);
         }
 
         const names = availableNames(document, reference.kind, reference.offset, tree);
@@ -44,6 +48,23 @@ export class ReferenceHoverProvider implements vscode.HoverProvider {
         }
         return new vscode.Hover(markdown, range);
     }
+}
+
+function imageHover(document: vscode.TextDocument, position: vscode.Position, text: string, tree: ReturnType<typeof parseJsonTree>): vscode.Hover | undefined {
+    const image = imagePathAt(text, document.offsetAt(position), tree);
+    if (!image || !isStaticImagePath(image.value)) {
+        return undefined;
+    }
+    const range = new vscode.Range(document.positionAt(image.offset), document.positionAt(image.offset + image.length));
+    const theme = getThemeContext(document);
+    const resolved = resolveImage(imageFolders(theme, document.uri.fsPath), image.value);
+    if (!resolved) {
+        return new vscode.Hover(new vscode.MarkdownString(`**Image** \`${image.value}\` — not found in the layer, layout or theme images folder`), range);
+    }
+    const markdown = new vscode.MarkdownString(`**Image** · ${resolved.level} images\n\n`);
+    markdown.appendMarkdown(`[${theme.relativePath(resolved.fsPath)}](${vscode.Uri.file(resolved.fsPath).toString()})\n\n`);
+    markdown.appendMarkdown(imagePreview(resolved.fsPath, image.value).value);
+    return new vscode.Hover(markdown, range);
 }
 
 /**

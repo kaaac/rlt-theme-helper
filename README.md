@@ -91,16 +91,19 @@ Session, Season, Standings, Championship, Statistics, Penalties, League roles, a
 
 ### 🧭 Go to Definition & Hover
 
-`Ctrl+Click` (or `F12`) on a style, component or trigger name, a `{Variable}`, `<PublicProperty>` or `[LocalizationKey]` to jump to its definition. Hover over a style, component or trigger name to see where it's defined, its definition and - for styles - the `StyleBasedOn` chain.
+`Ctrl+Click` (or `F12`) on a style, component or trigger name, a `{Variable}`, `<PublicProperty>` or `[LocalizationKey]` to jump to its definition. Hover over a style, component or trigger name to see where it's defined, its definition and - for styles - the `StyleBasedOn` chain. Ctrl+Click on an image path opens the image, hover shows a preview.
 
 Names and variables are looked up in the same order as the renderer:
 
 - **Styles, components, triggers** - enclosing blocks → layer folder → layout folder → theme
 - **Variables** - block `Vars` → public properties → localization `Vars` → layer / layout / theme `vars/` → `global_vars.json`
+- **Images** - layer `images/` → layout `images/` → theme `images/`
 
 ### ⚠️ Warnings
 
-Unknown style, component and trigger names and `{Variables}` are underlined as warnings. When a similar name exists, a quick fix (`Ctrl+.`) offers to change it - e.g. `DarkBleu` → `DarkBlue`.
+Unknown style, component and trigger names, `{Variables}` and missing images are underlined as warnings. When a similar name exists, a quick fix (`Ctrl+.`) offers to change it - e.g. `DarkBleu` → `DarkBlue`.
+
+Image paths without a file extension get a hint with a quick fix adding it.
 
 To avoid false alarms, expressions, sort/filter members, component parameters passed in `ComponentOptions.Vars`, variables set by triggers and names differing only in letter case are not reported. Warnings can be turned off with the `rltThemeHelper.diagnostics.enabled` setting.
 
@@ -186,6 +189,7 @@ Smart auto-completion for:
 - **Component Names** - Available components in your theme with clickable links to source files
 - **Style Names** - Defined styles with clickable links to source files
 - **Trigger Names** - Available triggers in your theme with clickable links to source files
+- **Image Paths** - folders and images from the layer, layout and theme `images` folders, with a thumbnail preview
 - **Data Converters** - all 38 documented converters with parameter type and example
 
 **Enhanced Documentation:**

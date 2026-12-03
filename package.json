@@ -28,7 +28,7 @@
         "rltThemeHelper.diagnostics.enabled": {
           "type": "boolean",
           "default": true,
-          "description": "Show warnings for unknown style, component and trigger names and variables in theme files."
+          "description": "Show warnings for unknown style, component and trigger names, variables and missing images in theme files."
         }
       }
     },

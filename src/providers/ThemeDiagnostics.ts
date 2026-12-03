@@ -15,7 +15,7 @@ function isThemeJson(document: vscode.TextDocument): boolean {
 }
 
 /**
- * Warnings for unknown style / component / trigger names and variables in open theme files
+ * Warnings for unknown style / component / trigger names, variables and missing images in open theme files
  */
 export function registerThemeDiagnostics(context: vscode.ExtensionContext): void {
     const collection = vscode.languages.createDiagnosticCollection('rlt-theme');
@@ -32,7 +32,7 @@ export function registerThemeDiagnostics(context: vscode.ExtensionContext): void
         const diagnostics = findThemeProblems(document).map(problem => {
             const range = new vscode.Range(document.positionAt(problem.offset), document.positionAt(problem.offset + problem.length));
             const message = problem.suggestion ? `${problem.message}. Did you mean '${problem.suggestion}'?` : problem.message;
-            const diagnostic = new vscode.Diagnostic(range, message, vscode.DiagnosticSeverity.Warning);
+            const diagnostic = new vscode.Diagnostic(range, message, problem.isHint ? vscode.DiagnosticSeverity.Hint : vscode.DiagnosticSeverity.Warning);
             diagnostic.source = SOURCE;
             diagnostic.code = problem.code;
             return diagnostic;

@@ -271,7 +271,7 @@ const contexts = new Map<string, ThemeContext>();
 const rootByDirectory = new Map<string, string>();
 const onDidChangeThemeEmitter = new vscode.EventEmitter<vscode.Uri>();
 
-/** Fires after a JSON file in the workspace changed and caches were invalidated */
+/** Fires after a JSON or image file in the workspace changed and caches were invalidated */
 export const onDidChangeTheme = onDidChangeThemeEmitter.event;
 
 /**
@@ -332,10 +332,11 @@ export function handleFileChange(uri: vscode.Uri): void {
 }
 
 /**
- * Watch theme JSON files and invalidate cached data when they change.
+ * Watch theme JSON and image files and invalidate cached data when they change.
  */
 export function registerThemeWatcher(extensionContext: vscode.ExtensionContext): void {
-    const watcher = vscode.workspace.createFileSystemWatcher('**/*.json');
+    // Images too, so missing-image warnings update when a file is added or removed
+    const watcher = vscode.workspace.createFileSystemWatcher('**/*.{json,png,jpg,jpeg,PNG,JPG,JPEG}');
     watcher.onDidChange(handleFileChange);
     watcher.onDidCreate(handleFileChange);
     watcher.onDidDelete(handleFileChange);

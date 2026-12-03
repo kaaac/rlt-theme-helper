@@ -6,6 +6,7 @@ import { enclosingObjects, parseJsonTree, positionOfPath, TextPosition } from '.
 import { referenceAt, resolveReference } from '../core/resources';
 import { blockVariableSources, fileVariableSources, findVariableSource, mergeVariables, variableReferenceAt } from '../core/variableScope';
 import { variableKey } from '../core/variables';
+import { imageFolders, imagePathAt, isStaticImagePath, resolveImage } from '../core/images';
 
 export interface DefinitionTarget extends TextPosition {
     fsPath: string;
@@ -13,7 +14,7 @@ export interface DefinitionTarget extends TextPosition {
 
 /**
  * Definition of what's under the cursor:
- * Style / StyleBasedOn / Component / Trigger names, {Variables} and [LocalizationKeys]
+ * Style / StyleBasedOn / Component / Trigger names, {Variables}, [LocalizationKeys] and image paths
  */
 export function findDefinition(document: vscode.TextDocument, position: vscode.Position): DefinitionTarget | null {
     const text = document.getText();
@@ -24,6 +25,12 @@ export function findDefinition(document: vscode.TextDocument, position: vscode.P
     if (reference) {
         const entry = resolveReference(document, reference, tree);
         return entry ? { fsPath: entry.fsPath, line: entry.line, character: entry.character } : null;
+    }
+
+    const image = imagePathAt(text, offset, tree);
+    if (image && isStaticImagePath(image.value)) {
+        const resolved = resolveImage(imageFolders(getThemeContext(document), document.uri.fsPath), image.value);
+        return resolved ? { fsPath: resolved.fsPath, line: 0, character: 0 } : null;
     }
 
     const variable = variableReferenceAt(text, offset, tree);
