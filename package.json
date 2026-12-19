@@ -29,6 +29,11 @@
           "type": "boolean",
           "default": true,
           "description": "Show warnings for unknown style, component and trigger names, variables and missing images in theme files."
+        },
+        "rltThemeHelper.codeLens.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show where styles, components, triggers and variables are used (\"Used in 3 places\") above their definitions."
         }
       }
     },
@@ -42,6 +47,15 @@
         "title": "RLT: Add Global Variable"
       }
     ],
+    "menus": {
+      "editor/context": [
+        {
+          "command": "rlt-theme-helper.addGlobalVariable",
+          "when": "editorLangId == json && rltThemeHelper.inTheme",
+          "group": "1_modification@10"
+        }
+      ]
+    },
     "keybindings": [
       {
         "command": "rlt-theme-helper.showSnippets",

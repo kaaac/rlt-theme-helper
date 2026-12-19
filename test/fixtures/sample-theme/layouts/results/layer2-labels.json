@@ -1,0 +1,12 @@
+{
+    "BlockRoot": {
+        "BlockType": "stack",
+        "Items": [
+            { "BlockType": "text", "Style": "header", "Source": "[TITLE]" },
+            { "BlockType": "text", "Style": "/text/base", "Source": "[TITLE]" },
+            { "BlockType": "text", "Style": "{Size}Small", "Source": "[TITLE]" },
+            { "BlockType": "image", "Source": "logo.png" },
+            { "BlockType": "component", "Component": "DriverRow" }
+        ]
+    }
+}

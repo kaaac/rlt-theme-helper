@@ -1,0 +1,7 @@
+{
+    "BlockRoot": {
+        "BlockType": "text",
+        "Foreground": "{Primary}",
+        "Source": "{LocVar}"
+    }
+}
