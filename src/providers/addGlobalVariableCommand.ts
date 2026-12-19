@@ -42,6 +42,30 @@ export async function addGlobalVariable(): Promise<void> {
         }
     });
 
+    if (!await addToGlobalVars(globalVarsPath, variableName, defaultValue)) {
+        return;
+    }
+
+    const message = hasSelection
+        ? `Global variable '${variableName}' added with value: ${defaultValue}`
+        : `Global variable '${variableName}' added successfully!`;
+    vscode.window.showInformationMessage(message);
+}
+
+/**
+ * Quick fix command for an unknown variable: adds it to the theme's global_vars.json with an empty value
+ */
+export async function createGlobalVariable(documentUri: vscode.Uri, variableName: string): Promise<void> {
+    if (await addToGlobalVars(getThemeContext(documentUri).globalVarsPath, variableName, '')) {
+        vscode.window.showInformationMessage(`Global variable '${variableName}' added - enter its value`);
+    }
+}
+
+/**
+ * Add a variable to global_vars.json (created when missing), save it and show it with the value selected
+ * @returns false when the file couldn't be changed
+ */
+async function addToGlobalVars(globalVarsPath: string, variableName: string, value: string): Promise<boolean> {
     if (!fs.existsSync(globalVarsPath)) {
         fs.mkdirSync(path.dirname(globalVarsPath), { recursive: true });
         fs.writeFileSync(globalVarsPath, '{\n}\n', 'utf-8');
@@ -52,10 +76,10 @@ export async function addGlobalVariable(): Promise<void> {
 
     let edits: jsonc.Edit[];
     try {
-        edits = createVariableEdits(document.getText(), propertyPath, defaultValue);
+        edits = createVariableEdits(document.getText(), propertyPath, value);
     } catch (error) {
         vscode.window.showErrorMessage(`Failed to add '${variableName}' to global_vars.json: ${(error as Error).message}`);
-        return;
+        return false;
     }
 
     const workspaceEdit = new vscode.WorkspaceEdit();
@@ -77,11 +101,7 @@ export async function addGlobalVariable(): Promise<void> {
         globalVarsEditor.selection = new vscode.Selection(start, end);
         globalVarsEditor.revealRange(new vscode.Range(start, end), vscode.TextEditorRevealType.InCenter);
     }
-
-    const message = hasSelection
-        ? `Global variable '${variableName}' added with value: ${defaultValue}`
-        : `Global variable '${variableName}' added successfully!`;
-    vscode.window.showInformationMessage(message);
+    return true;
 }
 
 export function validateVariableName(value: string): string | null {

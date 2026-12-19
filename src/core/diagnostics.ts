@@ -4,6 +4,8 @@ import { getThemeContext } from './themeContext';
 import { parseJsonTree } from './json';
 import { availableNames, REFERENCE_KINDS } from './resources';
 import { DocumentVariables, findVariableSource } from './variableScope';
+import { definitionKeys, definitionsIn, dynamicMatches, readFromDisk, scanFileUsages, TextReader, themeUsages, themeVariables } from './references';
+import { DATA_ROOTS, IMPLICIT_VARIABLES, MEMBER_PROPERTIES, scanFileVariables } from './variableReferences';
 import { allImagePaths, allLayoutImageFolders, ImageFolder, imageFolders, imagePathOf, isStaticImagePath, resolveImage, withImageExtension } from './images';
 
 export interface ThemeProblem {
@@ -11,23 +13,15 @@ export interface ThemeProblem {
     offset: number;
     length: number;
     message: string;
-    code: 'unknown-style' | 'unknown-component' | 'unknown-trigger' | 'unknown-variable' | 'missing-image' | 'image-extension';
+    code: 'unknown-style' | 'unknown-component' | 'unknown-trigger' | 'unknown-variable' | 'missing-image' | 'image-extension'
+        | 'unused-style' | 'unused-component' | 'unused-trigger' | 'unused-variable';
     /** Similar existing name, offered as a quick fix */
     suggestion?: string;
     /** Only a hint, the renderer may still work */
     isHint?: boolean;
+    /** Definition without references, shown faded */
+    isUnused?: boolean;
 }
-
-// Names that are data, not variables (expressions.md, data-objects.md)
-const DATA_ROOTS = new Set([
-    'Item', 'ParentItem', 'ItemIndex', 'ParentItemIndex', 'ColumnIndex',
-    'LayoutInfo', 'Season', 'Session', 'Event', 'Standings', 'Events', 'Lineups', 'Statistics', 'DriverInfo',
-    'Penalty', 'Penalties', 'DeepRatings', 'Teammates', 'TeamStandingsMultiseason', 'TeamStatistics',
-    'TeamsStatistics', 'DriverStatistics', 'DriversStatistics', 'TrackStatistics', 'TracksStatistics'
-]);
-
-// In these properties `{X}` is a member of the collection items, not a variable
-const MEMBER_PROPERTIES = /^(SortMember|OrderBy\d*|OrderByDescending\d*|FilterMember|ExcludeFilterMember|DistinctMember)$/;
 
 // A single variable name in braces (no dots, converters or nested expressions)
 const VARIABLE = /\{([A-Za-z_][A-Za-z0-9_ ]*)\}/g;
@@ -38,12 +32,19 @@ const CODES: Record<string, ThemeProblem['code']> = {
     TriggerName: 'unknown-trigger'
 };
 
+const UNUSED_CODES: Record<string, ThemeProblem['code']> = {
+    StyleName: 'unused-style',
+    ComponentName: 'unused-component',
+    TriggerName: 'unused-trigger'
+};
+
 /**
- * Unknown style / component / trigger names and variables in a theme document.
+ * Unknown style / component / trigger names, variables, missing images and unused definitions in a theme document.
  * Conservative: anything that might be defined at runtime (component parameters, trigger-set variables,
  * names differing only in letter case) is not reported.
+ * @param read text of the other theme files (open documents may have unsaved changes)
  */
-export function findThemeProblems(document: vscode.TextDocument): ThemeProblem[] {
+export function findThemeProblems(document: vscode.TextDocument, read: TextReader = readFromDisk): ThemeProblem[] {
     const theme = getThemeContext(document);
     if (!theme.isTheme) {
         return [];
@@ -156,7 +157,70 @@ export function findThemeProblems(document: vscode.TextDocument): ThemeProblem[]
         }
     };
 
+    const checkUnused = () => {
+        const fsPath = document.uri.fsPath;
+        const definitions = definitionsIn(theme, fsPath, text);
+        if (definitions.length === 0) {
+            return;
+        }
+        const readCurrent: TextReader = file => file === fsPath ? text : read(file);
+        const files = themeUsages(theme, readCurrent);
+        if (!theme.getJsonFiles().includes(fsPath)) {
+            files.push(scanFileUsages(theme, fsPath, text));
+        }
+        const usages = files.flatMap(file => file.names);
+        const usedKeys = new Set(usages.map(usage => usage.definition));
+        // A name used anywhere counts for all its definitions: which one of duplicates wins isn't known
+        const usedNames = new Set(usages.filter(usage => usage.definition).map(usage => `${usage.kind.property}|${usage.name.toLowerCase()}`));
+        for (const { kind, entry, offset, length } of definitions) {
+            if (usedNames.has(`${kind.property}|${entry.name.toLowerCase()}`)
+                || definitionKeys(entry, kind, readCurrent).some(key => usedKeys.has(key))
+                || dynamicMatches(theme, kind, entry.name, readCurrent).length > 0) {
+                continue;
+            }
+            problems.push({
+                offset,
+                length,
+                message: `${kind.label} '${entry.name}' is not used in the theme`,
+                code: UNUSED_CODES[kind.property],
+                isHint: true,
+                isUnused: true
+            });
+        }
+    };
+
+    const checkUnusedVariables = () => {
+        const fsPath = document.uri.fsPath;
+        const definitions = scanFileVariables(theme, fsPath, text).definitions;
+        if (definitions.length === 0) {
+            return;
+        }
+        const files = themeVariables(theme, file => file === fsPath ? text : read(file));
+        if (!theme.getJsonFiles().includes(fsPath)) {
+            files.push(scanFileVariables(theme, fsPath, text));
+        }
+        // By name: a variable may be used where it can't be resolved statically (components rendered in any layout)
+        const used = new Set(files.flatMap(file => file.usedNames));
+        const dynamic = [...new Set(files.flatMap(file => file.dynamic))].map(pattern => new RegExp(`^${pattern}$`, 'i'));
+        for (const definition of definitions) {
+            const name = definition.name.toLowerCase();
+            if (used.has(name) || IMPLICIT_VARIABLES.has(name) || dynamic.some(pattern => pattern.test(definition.name))) {
+                continue;
+            }
+            problems.push({
+                offset: definition.offset,
+                length: definition.length,
+                message: `Variable '${definition.name}' is not used in the theme`,
+                code: 'unused-variable',
+                isHint: true,
+                isUnused: true
+            });
+        }
+    };
+
     visit(tree);
+    checkUnused();
+    checkUnusedVariables();
     return problems;
 }
 

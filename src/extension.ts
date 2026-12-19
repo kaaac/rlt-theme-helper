@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import { registerThemeWatcher } from './core/themeContext';
+import { getThemeContext, onDidChangeTheme, registerThemeWatcher } from './core/themeContext';
 import { GlobalVarsCompletionProvider } from './providers/GlobalVarsCompletionProvider';
 import { DataConvertersCompletionProvider } from './providers/DataConvertersCompletionProvider';
 import { NameCompletionProvider } from './providers/NameCompletionProvider';
@@ -10,8 +10,9 @@ import { GlobalVarsInlayHintsProvider } from './providers/GlobalVarsInlayHintsPr
 import { DefinitionProvider } from './providers/DefinitionProvider';
 import { ReferenceHoverProvider } from './providers/ReferenceHoverProvider';
 import { registerThemeDiagnostics } from './providers/ThemeDiagnostics';
+import { ThemeCodeLensProvider, ThemeReferenceProvider, ThemeRenameProvider } from './providers/ReferencesProvider';
 import { showSnippets } from './providers/SnippetCommandProvider';
-import { addGlobalVariable } from './providers/addGlobalVariableCommand';
+import { addGlobalVariable, createGlobalVariable } from './providers/addGlobalVariableCommand';
 
 const JSON_FILES: vscode.DocumentSelector = { scheme: 'file', language: 'json' };
 
@@ -42,12 +43,32 @@ export function activate(context: vscode.ExtensionContext): void {
 		vscode.languages.registerInlayHintsProvider(JSON_FILES, new GlobalVarsInlayHintsProvider()),
 		// Go to definition (F12 / Ctrl+Click) and hover for styles, components, triggers, variables and image paths
 		vscode.languages.registerDefinitionProvider(JSON_FILES, new DefinitionProvider()),
-		vscode.languages.registerHoverProvider(JSON_FILES, new ReferenceHoverProvider())
+		vscode.languages.registerHoverProvider(JSON_FILES, new ReferenceHoverProvider()),
+		// Find All References (Shift+F12) and Rename (F2) across the theme
+		vscode.languages.registerReferenceProvider(JSON_FILES, new ThemeReferenceProvider()),
+		vscode.languages.registerRenameProvider(JSON_FILES, new ThemeRenameProvider())
 	);
+
+	const codeLensProvider = new ThemeCodeLensProvider();
+	context.subscriptions.push(
+		vscode.languages.registerCodeLensProvider(JSON_FILES, codeLensProvider),
+		onDidChangeTheme(() => codeLensProvider.refresh()),
+		vscode.workspace.onDidChangeConfiguration(event => {
+			if (event.affectsConfiguration('rltThemeHelper.codeLens')) codeLensProvider.refresh();
+		})
+	);
+
+	// Context menu entries are shown only in theme files
+	const updateThemeContextKey = (editor: vscode.TextEditor | undefined) => vscode.commands.executeCommand('setContext', 'rltThemeHelper.inTheme',
+		!!editor && editor.document.uri.scheme === 'file' && getThemeContext(editor.document).isTheme);
+	updateThemeContextKey(vscode.window.activeTextEditor);
+	context.subscriptions.push(vscode.window.onDidChangeActiveTextEditor(updateThemeContextKey));
 
 	context.subscriptions.push(
 		vscode.commands.registerCommand('rlt-theme-helper.showSnippets', showSnippets),
-		vscode.commands.registerCommand('rlt-theme-helper.addGlobalVariable', addGlobalVariable)
+		vscode.commands.registerCommand('rlt-theme-helper.addGlobalVariable', addGlobalVariable),
+		// Quick fix of the unknown-variable warning
+		vscode.commands.registerCommand('rlt-theme-helper.createGlobalVariable', createGlobalVariable)
 	);
 
 	registerThemeDiagnostics(context);

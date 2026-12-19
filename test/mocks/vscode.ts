@@ -67,8 +67,14 @@ export class Location {
 }
 
 export class WorkspaceEdit {
-    readonly replacements: { uri: Uri, range: Range, text: string }[] = [];
-    replace(uri: Uri, range: Range, text: string): void { this.replacements.push({ uri, range, text }); }
+    readonly replacements: { uri: Uri, range: Range, text: string, metadata?: { needsConfirmation: boolean, label: string } }[] = [];
+    replace(uri: Uri, range: Range, text: string, metadata?: { needsConfirmation: boolean, label: string }): void {
+        this.replacements.push({ uri, range, text, metadata });
+    }
+}
+
+export class CodeLens {
+    constructor(readonly range: Range, readonly command?: { title: string, command: string, arguments?: unknown[] }) { }
 }
 
 export class CodeAction {
@@ -110,7 +116,14 @@ export const window = {
     showInformationMessage: (message: string) => { shownMessages.push(message); return Promise.resolve(undefined); }
 };
 
+/** Settings read through workspace.getConfiguration, for tests to override */
+export const configuration: Record<string, unknown> = {};
+
 export const workspace = {
+    textDocuments: [] as unknown[],
+    getConfiguration: (section: string) => ({
+        get: <T>(key: string, defaultValue: T): T => (`${section}.${key}` in configuration ? configuration[`${section}.${key}`] : defaultValue) as T
+    }),
     getWorkspaceFolder: () => undefined,
     createFileSystemWatcher: () => {
         const noop = () => ({ dispose: () => undefined });

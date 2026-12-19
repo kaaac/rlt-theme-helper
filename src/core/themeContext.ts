@@ -36,6 +36,8 @@ export class ThemeContext {
     private localization: Localization | null | undefined;
     /** Cached indexes of resource directories/files, invalidated when a file inside `location` changes */
     private readonly resourceCache = new Map<string, { location: string, value: unknown }>();
+    /** Data derived from one file's text that also depends on other files, dropped on any change in the theme */
+    private readonly fileTextCache = new Map<string, { text: string, value: unknown }>();
 
     constructor(readonly root: string) {
         this.rootUri = vscode.Uri.file(root);
@@ -160,8 +162,49 @@ export class ThemeContext {
         });
     }
 
+    /** All JSON files of the theme */
+    getJsonFiles(): string[] {
+        return this.cached(this.root, 'json-files', () => {
+            const files: string[] = [];
+            const scan = (dir: string) => {
+                let entries: fs.Dirent[];
+                try {
+                    entries = fs.readdirSync(dir, { withFileTypes: true });
+                } catch {
+                    return;
+                }
+                for (const entry of entries) {
+                    const fullPath = path.join(dir, entry.name);
+                    if (entry.isDirectory()) {
+                        scan(fullPath);
+                    } else if (entry.name.endsWith('.json')) {
+                        files.push(fullPath);
+                    }
+                }
+            };
+            scan(this.root);
+            return files;
+        });
+    }
+
+    /**
+     * Value computed from a file's current text (open documents may differ from the disk),
+     * reused while the text is the same and nothing in the theme changed
+     */
+    cachedForText<T>(fsPath: string, text: string, kind: string, load: () => T): T {
+        const key = `${kind}|${fsPath}`;
+        const entry = this.fileTextCache.get(key);
+        if (entry && entry.text === text) {
+            return entry.value as T;
+        }
+        const value = load();
+        this.fileTextCache.set(key, { text, value });
+        return value;
+    }
+
     /** Drop cached data affected by a change of `fsPath` */
     invalidate(fsPath: string): void {
+        this.fileTextCache.clear();
         const relative = this.relativePath(fsPath);
         const topDir = relative.split('/')[0];
 

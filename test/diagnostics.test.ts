@@ -74,4 +74,20 @@ describe('Suggestion quick fix', () => {
         const edit = actions[0].edit as unknown as { replacements: { uri: Uri, text: string }[] };
         assert.strictEqual(edit.replacements[0].text, 'Header');
     });
+
+    it('offers to create an unknown variable in global_vars.json', () => {
+        const document = themeDocument('layouts/results/new.json', '{ "Color": "{Primry}", "Text": "{Accent}" }');
+        const actionsFor = (start: number, end: number, message: string) => {
+            const range = new Range(new Position(0, start), new Position(0, end));
+            const diagnostic = { source: 'RLT', code: 'unknown-variable', message, range };
+            return new SuggestionQuickFix().provideCodeActions(document, range as unknown as vscode.Range,
+                { diagnostics: [diagnostic] } as unknown as vscode.CodeActionContext);
+        };
+        assert.deepStrictEqual(actionsFor(13, 19, "Variable 'Primry' is not defined. Did you mean 'Primary'?").map(action => action.title),
+            ["Change to 'Primary'", "Create global variable 'Primry'"]);
+        const [create] = actionsFor(33, 39, "Variable 'Accent' is not defined");
+        assert.strictEqual(create.command?.command, 'rlt-theme-helper.createGlobalVariable');
+        assert.strictEqual(create.command?.arguments?.[1], 'Accent');
+        assert.ok(!create.isPreferred);
+    });
 });

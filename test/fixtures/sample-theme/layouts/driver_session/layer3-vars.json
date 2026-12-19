@@ -1,0 +1,11 @@
+{
+    "BlockRoot": {
+        "BlockType": "stack",
+        "Vars": { "Local": "1" },
+        "Items": [
+            { "BlockType": "text", "Foreground": "{Primary}", "Source": "{Local} {Colors.{TeamName}}" },
+            { "BlockType": "text", "Source": "<ShowWinner>", "RenderIf": "{ShowWinner}" },
+            { "BlockType": "text", "Source": "{SessionVar, Converter=StringToUpperString}" }
+        ]
+    }
+}

@@ -76,15 +76,35 @@ export function findChildDirectory(parent: string, name: string): string | null 
  */
 export function availableNames(document: vscode.TextDocument, kind: ReferenceKind, offset: number, tree = parseJsonTree(document.getText())): NameIndex {
     const theme = getThemeContext(document);
-    const names: NameIndex = new Map();
     const file: FileInfo = { fsPath: document.uri.fsPath, source: theme.relativePath(document.uri.fsPath), text: document.getText() };
+    const names = localNames(tree, kind, file, offset);
+    for (const [name, entry] of levelNames(theme, document.uri.fsPath, kind)) {
+        if (!names.has(name)) {
+            names.set(name, entry);
+        }
+    }
+    return names;
+}
 
+/**
+ * Names defined in the file itself: in the blocks enclosing `offset` (styles, components)
+ * or anywhere in the file (triggers)
+ */
+export function localNames(tree: jsonc.Node | undefined, kind: ReferenceKind, file: FileInfo, offset: number): NameIndex {
+    const names: NameIndex = new Map();
     if (kind.inlineArray) {
         collectEnclosingDefinitions(enclosingObjects(tree, offset), kind.inlineArray, kind.property, file, names);
     } else {
         collectNames(tree, kind.property, file, 'Local', names);
     }
+    return names;
+}
 
+/**
+ * Names of the resource folders available to a file: layer → layout → theme (the first entry of a name wins)
+ */
+export function levelNames(theme: ThemeContext, fsPath: string, kind: ReferenceKind): NameIndex {
+    const names: NameIndex = new Map();
     const addAll = (index: NameIndex) => {
         for (const [name, entry] of index) {
             if (!names.has(name)) {
@@ -93,7 +113,7 @@ export function availableNames(document: vscode.TextDocument, kind: ReferenceKin
         }
     };
 
-    for (const { level, dir } of resourceLevels(theme, document.uri.fsPath)) {
+    for (const { level, dir } of resourceLevels(theme, fsPath)) {
         const folder = findChildDirectory(dir, kind.folder);
         if (folder) {
             addAll(theme.getNameIndex(folder, kind.property, level));

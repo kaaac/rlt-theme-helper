@@ -1,5 +1,20 @@
 # Change Log
 
+## [Unreleased]
+
+### 🔗 References and rename
+
+- **Find All References** (`Shift+F12`) for styles, components, triggers and variables - on the definition or on any reference - and for image paths. References follow the renderer's lookup order: a layout-level style or variable hides the theme one with the same name, so their references are kept apart. Style references by path (`/text/base`) count too.
+- **Variables** from `global_vars.json`, `vars/` folders, localization `Vars`, public properties and block `Vars`: usages in expressions (`{Primary}`, `{Colors.{Team}}`, `{A > 3}`), public properties as `<Name>` and in `Presets`, variables set by triggers (`Var`, `ComponentVar`). Converter options (`, Converter=..., Parameter=...`) and quoted text are skipped.
+- **Rename** (`F2`) of a style, component, trigger or variable updates the definition and every reference resolving to it, in all theme files (a localization variable in every localization file). When expressions in the theme may produce the old name (e.g. `"Component": "{Type}Card"`, `{{Prefix}Color}`), the rename preview opens, as those can't be updated.
+- **CodeLens** "Used in N places" (or "Not used") above style, component and trigger definitions and above variables in `global_vars.json`, `vars/`, localizations and public properties; can be turned off with `rltThemeHelper.codeLens.enabled`
+- **Unused styles, components, triggers and variables** are shown faded. Names that expressions may produce, names defined more than once (it's unknown which definition the renderer picks) and the variables the renderer reads by itself (`FontNameDefault`, `FontSizeDefault`, `ForegroundDefault`) are not reported. Variables count as used when their name appears anywhere, also where it can't be resolved (e.g. in components rendered in different layouts).
+
+### 🧰 Other
+
+- **RLT: Add Global Variable** is in the editor's right-click menu in theme files (still also `Ctrl+Alt+R V`)
+- **Quick fix "Create global variable '…'"** on the unknown-variable warning: adds the variable to `global_vars.json` and opens it with the value ready to type
+
 ## [0.9.0] - 2026-12-03
 
 ### 🖼️ Image paths

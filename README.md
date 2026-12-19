@@ -89,9 +89,11 @@ Session, Season, Standings, Championship, Statistics, Penalties, League roles, a
 
 ![RootPropertyAutocompleteExample](docs/images/RootPropertyAutocompleteExample.png)
 
-### 🧭 Go to Definition & Hover
+### 🧭 Navigation
 
 `Ctrl+Click` (or `F12`) on a style, component or trigger name, a `{Variable}`, `<PublicProperty>` or `[LocalizationKey]` to jump to its definition. Hover over a style, component or trigger name to see where it's defined, its definition and - for styles - the `StyleBasedOn` chain. Ctrl+Click on an image path opens the image, hover shows a preview.
+
+`Shift+F12` on a style, component, trigger or variable (definition or usage) or an image path lists all its usages in the theme, `F2` renames a style, component, trigger or variable everywhere it's used. Above definitions and variables you see where they're used - "Used in 3 places" or "Not used" (CodeLens, `rltThemeHelper.codeLens.enabled`).
 
 Names and variables are looked up in the same order as the renderer:
 
@@ -101,9 +103,11 @@ Names and variables are looked up in the same order as the renderer:
 
 ### ⚠️ Warnings
 
-Unknown style, component and trigger names, `{Variables}` and missing images are underlined as warnings. When a similar name exists, a quick fix (`Ctrl+.`) offers to change it - e.g. `DarkBleu` → `DarkBlue`.
+Unknown style, component and trigger names, `{Variables}` and missing images are underlined as warnings. When a similar name exists, a quick fix (`Ctrl+.`) offers to change it - e.g. `DarkBleu` → `DarkBlue`. For an unknown `{Variable}` it also offers to create it in `global_vars.json`.
 
 Image paths without a file extension get a hint with a quick fix adding it.
+
+Styles, components, triggers and variables that are not used anywhere in the theme are shown faded.
 
 To avoid false alarms, expressions, sort/filter members, component parameters passed in `ComponentOptions.Vars`, variables set by triggers and names differing only in letter case are not reported. Warnings can be turned off with the `rltThemeHelper.diagnostics.enabled` setting.
 
@@ -117,6 +121,8 @@ Boost your productivity with convenient keyboard shortcuts:
 | `Ctrl+Alt+R V` | Add Global Variable | Smart variable insertion and creation (JSON files) |
 
 #### Add Global Variable Command
+
+Available with `Ctrl+Alt+R V` or in the right-click menu of theme files.
 
 **With text selected:**
 

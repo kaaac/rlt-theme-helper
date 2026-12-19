@@ -11,5 +11,8 @@
             "PublicName": "Property without a default value",
             "Type": "Boolean"
         }
+    ],
+    "Presets": [
+        { "Name": "Quiet", "DefinedProperties": { "ShowWinner": false } }
     ]
 }
