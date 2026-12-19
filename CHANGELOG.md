@@ -10,6 +10,12 @@
 - **CodeLens** "Used in N places" (or "Not used") above style, component and trigger definitions and above variables in `global_vars.json`, `vars/`, localizations and public properties; can be turned off with `rltThemeHelper.codeLens.enabled`
 - **Unused styles, components, triggers and variables** are shown faded. Names that expressions may produce, names defined more than once (it's unknown which definition the renderer picks) and the variables the renderer reads by itself (`FontNameDefault`, `FontSizeDefault`, `ForegroundDefault`) are not reported. Variables count as used when their name appears anywhere, also where it can't be resolved (e.g. in components rendered in different layouts).
 
+### 🖼️ Unused images
+
+- **Possibly unused images are greyed out in the Explorer**, with the tooltip "Possibly unused image - no reference found in the theme"; folders holding only such images too
+- **RLT: Find Unused Images** (command palette, or right-click on an `images` folder) lists them with their size and a preview; nothing is deleted
+- An image counts as used when an image property resolves to it, when any text in the theme equals its path (also without the extension, e.g. a variable value) or when a path with expressions may produce it (`tyres/{Item.Tyres}.png` uses every `tyres/*.png`). Folders the renderer reads by itself (`flags`, `logotypes`, `driver_avatars`, `liveries`) are skipped. Paths built only from data (`{Item.Team.LogotypePath}`) can't be checked, hence "possibly".
+
 ### 🧰 Other
 
 - **RLT: Add Global Variable** is in the editor's right-click menu in theme files (still also `Ctrl+Alt+R V`)

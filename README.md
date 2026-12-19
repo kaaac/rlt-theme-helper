@@ -109,6 +109,8 @@ Image paths without a file extension get a hint with a quick fix adding it.
 
 Styles, components, triggers and variables that are not used anywhere in the theme are shown faded.
 
+Images that nothing in the theme refers to are greyed out in the Explorer (tooltip "Possibly unused image"). **RLT: Find Unused Images** (command palette or right-click on an `images` folder) lists them with a preview.
+
 To avoid false alarms, expressions, sort/filter members, component parameters passed in `ComponentOptions.Vars`, variables set by triggers and names differing only in letter case are not reported. Warnings can be turned off with the `rltThemeHelper.diagnostics.enabled` setting.
 
 ### ⌨️ Keyboard Shortcuts
