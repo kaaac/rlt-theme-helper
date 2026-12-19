@@ -28,7 +28,7 @@
         "rltThemeHelper.diagnostics.enabled": {
           "type": "boolean",
           "default": true,
-          "description": "Show warnings for unknown style, component and trigger names, variables and missing images in theme files."
+          "description": "Show warnings for unknown style, component and trigger names, variables and missing images in theme files, and grey out possibly unused images in the Explorer."
         },
         "rltThemeHelper.codeLens.enabled": {
           "type": "boolean",
@@ -45,6 +45,10 @@
       {
         "command": "rlt-theme-helper.addGlobalVariable",
         "title": "RLT: Add Global Variable"
+      },
+      {
+        "command": "rlt-theme-helper.findUnusedImages",
+        "title": "RLT: Find Unused Images"
       }
     ],
     "menus": {
@@ -53,6 +57,13 @@
           "command": "rlt-theme-helper.addGlobalVariable",
           "when": "editorLangId == json && rltThemeHelper.inTheme",
           "group": "1_modification@10"
+        }
+      ],
+      "explorer/context": [
+        {
+          "command": "rlt-theme-helper.findUnusedImages",
+          "when": "explorerResourceIsFolder && resourceFilename =~ /^images$/i",
+          "group": "7_modification@10"
         }
       ]
     },

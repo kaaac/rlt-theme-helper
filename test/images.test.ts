@@ -6,8 +6,11 @@ import { ReferenceHoverProvider } from '../src/providers/ReferenceHoverProvider'
 import { findDefinition } from '../src/providers/DefinitionProvider';
 import { findThemeProblems } from '../src/core/diagnostics';
 import { imagePathAt } from '../src/core/images';
+import { findUnusedImages } from '../src/core/unusedImages';
+import { readFromDisk } from '../src/core/references';
+import { getThemeContext } from '../src/core/themeContext';
 import { MarkdownString } from './mocks/vscode';
-import { documentWithCursor, labels, SAMPLE_THEME, themeDocument } from './helpers';
+import { documentWithCursor, labels, SAMPLE_THEME, themeDocument, themeUri } from './helpers';
 
 const LAYER = 'layouts/driver_session/layer2-overlay/new.json';
 
@@ -36,7 +39,7 @@ describe('Image paths', () => {
 describe('ImagePathCompletionProvider', () => {
     it('suggests folders first, then images of the theme', () => {
         const items = complete('layouts/results/new.json', '{ "BlockType": "image", "Source": "|" }');
-        assert.deepStrictEqual(sorted(items), ['bg', 'media', 'logo.png']);
+        assert.deepStrictEqual(sorted(items), ['bg', 'flags', 'media', 'tyres', 'logo.png']);
         const folder = items.find(item => item.label === 'bg');
         assert.strictEqual(folder?.insertText, 'bg/');
         assert.strictEqual(folder?.command?.command, 'editor.action.triggerSuggest');
@@ -53,7 +56,7 @@ describe('ImagePathCompletionProvider', () => {
 
     it('merges layer, layout and theme images, the nearest level winning', () => {
         const items = complete(LAYER, '{ "BlockType": "image", "ImageOptions": { "Path": "|" } }');
-        assert.deepStrictEqual(sorted(items), ['bg', 'media', 'logo.png', 'overlay.png']);
+        assert.deepStrictEqual(sorted(items), ['bg', 'flags', 'media', 'tyres', 'logo.png', 'overlay.png']);
         assert.strictEqual(items.find(item => item.label === 'logo.png')?.detail, 'Layout images');
         assert.strictEqual(items.find(item => item.label === 'overlay.png')?.detail, 'Layer images');
     });
@@ -128,5 +131,20 @@ describe('Image diagnostics', () => {
             { BlockType: 'image', Source: 'overlay.png' },
             { BlockType: 'image', Source: 'missing.png' }
         ])), ['missing-image missing.png']);
+    });
+});
+
+describe('Unused images', () => {
+    it('finds images nothing refers to, and folders holding only those', () => {
+        const unused = findUnusedImages(getThemeContext(themeUri('theme_description.json')), readFromDisk);
+        const relative = (fsPath: string) => path.relative(SAMPLE_THEME, fsPath).replace(/\\/g, '/');
+        // Used: logo.png (by path, and as text also the layout's logo.png), bg/light_bg.png (variable value without
+        // extension), tyres/soft.png (tyres/{Item.Tyres}.png), flags/pl.png (read by the renderer itself)
+        assert.deepStrictEqual(unused.images.map(image => relative(image.fsPath)).sort(), [
+            'images/media/stripes.png',
+            'layouts/driver_session/layer2-overlay/images/overlay.png'
+        ]);
+        assert.deepStrictEqual([...unused.folders].map(relative), ['images/media']);
+        assert.strictEqual(unused.images.find(image => image.relativePath === 'media/stripes.png')?.level, 'Theme');
     });
 });

@@ -10,6 +10,7 @@ import { GlobalVarsInlayHintsProvider } from './providers/GlobalVarsInlayHintsPr
 import { DefinitionProvider } from './providers/DefinitionProvider';
 import { ReferenceHoverProvider } from './providers/ReferenceHoverProvider';
 import { registerThemeDiagnostics } from './providers/ThemeDiagnostics';
+import { registerUnusedImages } from './providers/UnusedImagesProvider';
 import { ThemeCodeLensProvider, ThemeReferenceProvider, ThemeRenameProvider } from './providers/ReferencesProvider';
 import { showSnippets } from './providers/SnippetCommandProvider';
 import { addGlobalVariable, createGlobalVariable } from './providers/addGlobalVariableCommand';
@@ -72,6 +73,7 @@ export function activate(context: vscode.ExtensionContext): void {
 	);
 
 	registerThemeDiagnostics(context);
+	registerUnusedImages(context);
 	registerStatusBar(context);
 }
 

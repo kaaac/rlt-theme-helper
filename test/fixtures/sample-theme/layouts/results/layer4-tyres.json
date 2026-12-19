@@ -1,0 +1,7 @@
+{
+    "BlockRoot": {
+        "BlockType": "image",
+        "Source": "tyres/{Item.Tyres}.png",
+        "BackgroundImage": "{BgImage}"
+    }
+}
